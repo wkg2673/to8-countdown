@@ -4,6 +4,8 @@ A snowy countdown to the next New Year, in your own local time.
 
 **Live site:** https://to8-countdown.netlify.app/
 
+<img width="1327" height="959" alt="grafik" src="https://github.com/user-attachments/assets/c3f6abf5-4b33-4af5-a503-dd088bee12fb" />
+
 ## Features
 
 - Countdown in days, hours, minutes and seconds, also shown in the tab title
