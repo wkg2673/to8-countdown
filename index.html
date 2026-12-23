@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Year Countdown</title>
+<meta name="description" content="A live countdown to the New Year in your local time, with falling snow and a midnight celebration.">
+<meta name="theme-color" content="#070b1f">
+<meta property="og:title" content="New Year Countdown">
+<meta property="og:description" content="Count down to midnight with falling snow and fireworks.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef4ff;--mute:#a9bbe0;--gold:#ffd479;--ice:#8fd3ff}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 24px 76px;overflow-x:hidden;
+  font-family:Outfit,system-ui,sans-serif;color:var(--ink);text-align:center;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(ellipse at 50% 120%,#2b4a8c,#121d45 45%,#070b1f 80%) fixed}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}#fireworks{z-index:1}
+main{position:relative;z-index:2;width:min(860px,100%)}
+h1{font-weight:300;font-size:clamp(1.1rem,3.5vw,1.8rem);color:var(--mute);letter-spacing:.04em}
+#year{font-size:clamp(6rem,28vw,16rem);font-weight:800;line-height:1;
+  background:linear-gradient(180deg,#fff 35%,var(--ice));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 40px #5aa9ff66)}
+.timer{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,18px);margin-top:32px}
+.unit,.gh{padding:clamp(12px,3vw,26px) 4px;border-radius:20px;
+  background:linear-gradient(145deg,#ffffff2e,#ffffff0a 55%,#ffffff14);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff59,0 12px 36px #02061866}
+.unit b{display:block;font-size:clamp(1.8rem,8vw,4.2rem);font-weight:500;font-variant-numeric:tabular-nums}
+.unit span{color:var(--mute);font-size:clamp(.75rem,2.5vw,1rem)}
+
+.when{margin-top:28px;color:var(--mute)}
+.bar{width:min(420px,100%);height:6px;margin:16px auto 8px;border-radius:9px;background:#ffffff1f;overflow:hidden}
+#fill{height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--ice),#fff)}
+.small{font-size:.9rem;color:var(--mute)}
+#full{margin-top:24px;background:#ffffff14;color:var(--ink);border:1px solid #ffffff38;padding:10px 22px}
+#full:hover{background:#ffffff26}
+:fullscreen #full{opacity:.35}
+.gh{position:fixed;z-index:3;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:14px;
+  color:var(--ink);font-weight:500;font-size:.9rem;text-decoration:none;transition:translate .2s,border-color .2s}
+.gh:hover{translate:0 -3px;border-color:var(--ice)}
+.gh:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+.gh i{width:18px;height:18px;background:#fff;
+  -webkit-mask:url("data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0SHViPC90aXRsZT48cGF0aCBkPSJNMTIgLjI5N2MtNi42MyAwLTEyIDUuMzczLTEyIDEyIDAgNS4zMDMgMy40MzggOS44IDguMjA1IDExLjM4NS42LjExMy44Mi0uMjU4LjgyLS41NzcgMC0uMjg1LS4wMS0xLjA0LS4wMTUtMi4wNC0zLjMzOC43MjQtNC4wNDItMS42MS00LjA0Mi0xLjYxQzQuNDIyIDE4LjA3IDMuNjMzIDE3LjcgMy42MzMgMTcuN2MtMS4wODctLjc0NC4wODQtLjcyOS4wODQtLjcyOSAxLjIwNS4wODQgMS44MzggMS4yMzYgMS44MzggMS4yMzYgMS4wNyAxLjgzNSAyLjgwOSAxLjMwNSAzLjQ5NS45OTguMTA4LS43NzYuNDE3LTEuMzA1Ljc2LTEuNjA1LTIuNjY1LS4zLTUuNDY2LTEuMzMyLTUuNDY2LTUuOTMgMC0xLjMxLjQ2NS0yLjM4IDEuMjM1LTMuMjItLjEzNS0uMzAzLS41NC0xLjUyMy4xMDUtMy4xNzYgMCAwIDEuMDA1LS4zMjIgMy4zIDEuMjMuOTYtLjI2NyAxLjk4LS4zOTkgMy0uNDA1IDEuMDIuMDA2IDIuMDQuMTM4IDMgLjQwNSAyLjI4LTEuNTUyIDMuMjg1LTEuMjMgMy4yODUtMS4yMy42NDUgMS42NTMuMjQgMi44NzMuMTIgMy4xNzYuNzY1Ljg0IDEuMjMgMS45MSAxLjIzIDMuMjIgMCA0LjYxLTIuODA1IDUuNjI1LTUuNDc1IDUuOTIuNDIuMzYuODEgMS4wOTYuODEgMi4yMiAwIDEuNjA2LS4wMTUgMi44OTYtLjAxNSAzLjI4NiAwIC4zMTUuMjEuNjkuODI1LjU3QzIwLjU2NSAyMi4wOTIgMjQgMTcuNTkyIDI0IDEyLjI5N2MwLTYuNjI3LTUuMzczLTEyLTEyLTEyIi8+PC9zdmc+") center/contain no-repeat;
+  mask:url("data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0SHViPC90aXRsZT48cGF0aCBkPSJNMTIgLjI5N2MtNi42MyAwLTEyIDUuMzczLTEyIDEyIDAgNS4zMDMgMy40MzggOS44IDguMjA1IDExLjM4NS42LjExMy44Mi0uMjU4LjgyLS41NzcgMC0uMjg1LS4wMS0xLjA0LS4wMTUtMi4wNC0zLjMzOC43MjQtNC4wNDItMS42MS00LjA0Mi0xLjYxQzQuNDIyIDE4LjA3IDMuNjMzIDE3LjcgMy42MzMgMTcuN2MtMS4wODctLjc0NC4wODQtLjcyOS4wODQtLjcyOSAxLjIwNS4wODQgMS44MzggMS4yMzYgMS44MzggMS4yMzYgMS4wNyAxLjgzNSAyLjgwOSAxLjMwNSAzLjQ5NS45OTguMTA4LS43NzYuNDE3LTEuMzA1Ljc2LTEuNjA1LTIuNjY1LS4zLTUuNDY2LTEuMzMyLTUuNDY2LTUuOTMgMC0xLjMxLjQ2NS0yLjM4IDEuMjM1LTMuMjItLjEzNS0uMzAzLS41NC0xLjUyMy4xMDUtMy4xNzYgMCAwIDEuMDA1LS4zMjIgMy4zIDEuMjMuOTYtLjI2NyAxLjk4LS4zOTkgMy0uNDA1IDEuMDIuMDA2IDIuMDQuMTM4IDMgLjQwNSAyLjI4LTEuNTUyIDMuMjg1LTEuMjMgMy4yODUtMS4yMy42NDUgMS42NTMuMjQgMi44NzMuMTIgMy4xNzYuNzY1Ljg0IDEuMjMgMS45MSAxLjIzIDMuMjIgMCA0LjYxLTIuODA1IDUuNjI1LTUuNDc1IDUuOTIuNDIuMzYuODEgMS4wOTYuODEgMi4yMiAwIDEuNjA2LS4wMTUgMi44OTYtLjAxNSAzLjI4NiAwIC4zMTUuMjEuNjkuODI1LjU3QzIwLjU2NSAyMi4wOTIgMjQgMTcuNTkyIDI0IDEyLjI5N2MwLTYuNjI3LTUuMzczLTEyLTEyLTEyIi8+PC9zdmc+") center/contain no-repeat}
+#yearwrap{position:relative}
+#cap{position:absolute;inset:auto;left:0;pointer-events:none;filter:drop-shadow(0 3px 3px #02061866)}
+#finale{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:#050818e6}
+#finale.on{display:grid}
+#finale > *{grid-area:1/1}
+#num{font-size:min(50vw,50vh);font-weight:800;color:var(--gold);text-shadow:0 0 60px #ffb84d99}
+.ring{width:min(75vw,75vh);aspect-ratio:1;border-radius:50%;border:4px solid var(--gold);opacity:0}
+.tick #num{animation:pop .95s cubic-bezier(.2,.8,.3,1) both}
+.tick .ring{animation:ring .95s ease-out both}
+@keyframes pop{0%{transform:scale(2.2);opacity:0;filter:blur(14px)}30%{transform:scale(1);opacity:1;filter:none}100%{transform:scale(.8);opacity:.6}}
+@keyframes ring{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.5);opacity:0}}
+#flash{position:fixed;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:flash 1.2s ease-out}
+@keyframes flash{15%{opacity:.85}}
+
+dialog{margin:auto;width:min(440px,calc(100% - 32px));padding:40px 28px;border-radius:28px;text-align:center;color:var(--ink);
+  border:1px solid var(--gold);background:linear-gradient(160deg,#1d2a5c,#0d1435);box-shadow:0 0 80px #ffc95c55}
+dialog[open]{animation:enter .6s cubic-bezier(.2,1.4,.4,1)}
+dialog::backdrop{background:#05081866}
+@keyframes enter{from{transform:scale(.5);opacity:0}}
+dialog h2{font-size:clamp(2rem,9vw,3rem);font-weight:800;line-height:1.1;color:var(--gold)}
+dialog p{margin:14px 0 26px;color:var(--mute);font-size:1.1rem}
+button{font:500 1rem Outfit,system-ui,sans-serif;padding:13px 32px;border:0;border-radius:99px;cursor:pointer;background:var(--gold);color:#17142e}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce){.tick #num,.tick .ring,dialog[open],#flash.on{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="fireworks" aria-hidden="true"></canvas>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main>
+  <h1>New Year Countdown</h1>
+  <div id="yearwrap"><div id="year"></div><canvas id="cap" aria-hidden="true"></canvas></div>
+  <div class="timer" role="timer">
+    <div class="unit"><b id="d">00</b><span>Days</span></div>
+    <div class="unit"><b id="h">00</b><span>Hours</span></div>
+    <div class="unit"><b id="m">00</b><span>Minutes</span></div>
+    <div class="unit"><b id="s">00</b><span>Seconds</span></div>
+  </div>
+  <p class="when" id="when"></p>
+  <div class="bar" aria-hidden="true"><div id="fill"></div></div>
+  <p class="small" id="progress"></p>
+  <button type="button" id="full" hidden>Enter full screen</button>
+  <a class="gh" href="https://www.github.com/wkg2673" target="_blank" rel="noopener noreferrer" aria-label="wkg2673 on GitHub">
+    <i aria-hidden="true"></i>wkg2673
+  </a>
+  <noscript><p class="when">Please turn on JavaScript to see the countdown.</p></noscript>
+</main>
+
+<div id="finale" aria-live="assertive"><div class="ring"></div><div id="num"></div></div>
+<div id="flash"></div>
+
+<dialog id="popup" aria-labelledby="popTitle">
+  <h2 id="popTitle"></h2>
+  <p>Wishing you health, happiness and a year full of good moments.</p>
+  <form method="dialog"><button autofocus>Keep celebrating</button></form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let year, target, lastSec;
+
+function setTarget(y, time) {
+  year = y;
+  target = time ?? new Date(y, 0, 1).getTime(); // midnight in the visitor's time zone
+  $('year').textContent = y;
+  $('when').textContent = 'Until ' + new Date(y, 0, 1).toLocaleDateString('en-GB',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', midnight your time';
+  drawCap();
+}
+
+// Snow resting on the digits: find the top edges of the glyphs and pile flakes on them
+function drawCap() {
+  const el = $('year'), cap = $('cap');
+  const w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
+  const style = getComputedStyle(el), size = parseFloat(style.fontSize);
+  const pad = Math.ceil(size * .12), H = h + pad, dpr = Math.min(devicePixelRatio, 2);
+  const font = `800 ${size}px ${style.fontFamily}`;
+
+  const mask = document.createElement('canvas');
+  mask.width = w; mask.height = H;
+  const m = mask.getContext('2d', { willReadFrequently: true });
+  m.font = font; m.textAlign = 'center';
+  const t = m.measureText(el.textContent);
+  const baseline = (h - t.fontBoundingBoxAscent - t.fontBoundingBoxDescent) / 2 + t.fontBoundingBoxAscent;
+  m.fillText(el.textContent, w / 2, pad + baseline);
+  const data = m.getImageData(0, 0, w, H).data;
+  const solid = (x, y) => data[(y * w + x) * 4 + 3] > 127;
+  const isTop = (x, y) => solid(x, y) && !solid(x, y - 1);
+  const reach = Math.max(2, Math.round(size * .025));
+  // An edge counts as resting place if it continues at a similar height, so steep sides stay bare
+  const near = (x, y) => {
+    for (let d = -reach; d <= reach; d++)
+      if (x >= 0 && x < w && y + d > 0 && y + d < H && isTop(x, y + d)) return true;
+    return false;
+  };
+
+  const piles = [];
+  const step = Math.max(1, Math.round(size * .012));
+  for (let x = 0; x < w; x += step)
+    for (let y = 1; y < H; y++) {
+      if (!isTop(x, y)) continue;
+      const sides = near(x - reach, y) + near(x + reach, y);
+      if (!sides) continue;
+      const wave = 1 + .25 * Math.sin(x / size * 23) + .15 * Math.sin(x * 1.7);
+      piles.push([x, y, size * (sides === 2 ? .027 : .017) * wave]);
+    }
+
+  cap.width = w * dpr; cap.height = H * dpr;
+  cap.style.width = w + 'px'; cap.style.height = H + 'px'; cap.style.top = -pad + 'px';
+  const c = cap.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // blue-white shading underneath, bright snow on top
+  for (const [color, lift, scale] of [['#b4d2f5', .1, 1], ['#fff', .45, .85]]) {
+    c.fillStyle = color;
+    c.beginPath();
+    for (const [x, y, r] of piles) {
+      c.moveTo(x + r * scale, y - r * lift);
+      c.arc(x, y - r * lift, r * scale, 0, Math.PI * 2);
+    }
+    c.fill();
+  }
+}
+// Preview mode: add ?test=15 to the URL to reach "midnight" in 15 seconds
+const test = Number(new URLSearchParams(location.search).get('test'));
+const next = new Date().getFullYear() + 1;
+setTarget(next, test > 0 ? Date.now() + test * 1000 : undefined);
+
+function tick() {
+  const left = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+  if (left === lastSec) return;
+  lastSec = left;
+  const parts = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
+  for (const k in parts) {
+    const el = $(k);
+    el.textContent = String(parts[k]).padStart(2, '0');
+    const word = { d: 'Day', h: 'Hour', m: 'Minute', s: 'Second' }[k];
+    el.nextElementSibling.textContent = parts[k] === 1 ? word : word + 's';
+  }
+  document.title = left ? `${parts.d}d ${parts.h}h ${parts.m}m ${parts.s}s to ${year}` : 'New Year Countdown';
+
+  const start = new Date(year - 1, 0, 1).getTime(), end = new Date(year, 0, 1).getTime();
+  const done = Math.min(100, Math.max(0, (Date.now() - start) / (end - start) * 100));
+  $('fill').style.width = done + '%';
+  $('progress').textContent = `${(Math.floor(done * 10) / 10).toFixed(1)}% of ${year - 1} is behind us`;
+
+  const finale = $('finale');
+  if (left <= 10 && left > 0) {
+    $('num').textContent = left;
+    finale.classList.remove('tick');
+    void finale.offsetWidth; // restart the animation
+    finale.classList.add('on', 'tick');
+  } else finale.classList.remove('on');
+
+  if (left === 0) celebrate();
+}
+
+function celebrate() {
+  $('popTitle').textContent = `Happy New Year ${year}!`;
+  $('flash').classList.add('on');
+  $('popup').showModal();
+  partyUntil = performance.now() + 20000;
+  setTarget(year + 1);
+}
+$('flash').addEventListener('animationend', e => e.target.classList.remove('on'));
+
+// Full screen button, handy for showing the countdown on a TV at a party
+const full = $('full');
+full.hidden = !document.fullscreenEnabled;
+full.addEventListener('click', () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+document.addEventListener('fullscreenchange', () => {
+  full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Enter full screen';
+});
+
+/* Snow and fireworks */
+const snow = $('snow').getContext('2d'), fire = $('fireworks').getContext('2d');
+let W, H, flakes = [], sparks = [], partyUntil = 0, nextBurst = 0, prev = performance.now();
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(devicePixelRatio, 2);
+  for (const c of [snow, fire]) {
+    c.canvas.width = W * dpr; c.canvas.height = H * dpr;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const count = Math.min(220, W * H / 6000) * (calm ? .3 : 1);
+  flakes = Array.from({ length: count }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(1, 3.6), p: rand(0, 7) }));
+}
+addEventListener('resize', () => { resize(); drawCap(); });
+document.fonts.load('800 100px Outfit').finally(drawCap);
+document.fonts.ready.then(drawCap);
+resize();
+
+function frame(now) {
+  const dt = Math.min((now - prev) / 1000, .05);
+  prev = now;
+
+  snow.clearRect(0, 0, W, H);
+  snow.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += (15 + f.r * 16) * dt;
+    f.x += Math.sin(now / 1200 + f.p) * 14 * dt;
+    if (f.y > H + 5) { f.y = -5; f.x = rand(0, W); }
+    snow.globalAlpha = .25 + f.r / 5;
+    snow.beginPath(); snow.arc(f.x, f.y, f.r, 0, 7); snow.fill();
+  }
+
+  fire.clearRect(0, 0, W, H);
+  if (!calm && now < partyUntil && now > nextBurst) {
+    nextBurst = now + rand(250, 600);
+    const x = rand(W * .1, W * .9), y = rand(H * .1, H * .55), color = `hsl(${rand(0, 360)} 100% 68%)`;
+    for (let i = 0; i < 70; i++) {
+      const a = rand(0, Math.PI * 2), v = rand(30, 230);
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(1, 1.8), color });
+    }
+  }
+  sparks = sparks.filter(p => (p.life -= dt) > 0);
+  for (const p of sparks) {
+    p.vy += 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    fire.globalAlpha = Math.min(1, p.life);
+    fire.fillStyle = p.color;
+    fire.beginPath(); fire.arc(p.x, p.y, 2.4, 0, 7); fire.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+tick();
+setInterval(tick, 100);
+</script>
+</body>
+</html>
