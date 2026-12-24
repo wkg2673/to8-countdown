@@ -92,11 +92,9 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
   dialog p{margin:8px 0 14px;font-size:1rem}
 }
 /* Phones and tablets: skip the effects that are expensive to redraw over moving snow */
-@media (pointer:coarse){
-  .unit,.gh{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 #ffffff59}
-  #year,#cap{filter:none}
-  #num{text-shadow:none}
-}
+.lite .unit,.lite .gh{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 #ffffff59}
+.lite #year,.lite #cap{filter:none}
+.lite #num{text-shadow:none}
 @media (prefers-reduced-motion:reduce){.tick #num,.tick .ring,dialog[open],#flash.on{animation:none}}
 </style>
 </head>
@@ -135,7 +133,8 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 <script>
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lite = matchMedia('(pointer: coarse)').matches; // phones and tablets
+let lite = matchMedia('(pointer: coarse)').matches; // phones and tablets start light
+document.documentElement.classList.toggle('lite', lite);
 let year, target, lastSec;
 
 function setTarget(y, time) {
@@ -280,7 +279,26 @@ document.fonts.load('800 100px Outfit').finally(drawCap);
 document.fonts.ready.then(drawCap);
 resize();
 
+// Watch the frame rate and switch to the lighter version if it stays low
+let frames = 0, elapsed = 0, slow = 0, warmup = 3000;
+function measure(gap) {
+  if (lite || gap > 500) return; // already light, or the tab was paused
+  if (warmup > 0) { warmup -= gap; return; } // ignore the busy moments after loading
+  frames++; elapsed += gap;
+  if (elapsed < 2000) return;
+  slow = frames * 1000 / elapsed < 45 ? slow + 1 : 0;
+  frames = elapsed = 0;
+  if (slow === 2) goLite(); // two slow periods in a row, so one hiccup doesn't count
+}
+function goLite() {
+  lite = true;
+  document.documentElement.classList.add('lite');
+  lastW = 0; // rebuild the snow with fewer flakes
+  resize();
+}
+
 function frame(now) {
+  measure(now - prev);
   const dt = Math.min((now - prev) / 1000, .05);
   prev = now;
 
