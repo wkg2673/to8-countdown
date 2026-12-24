@@ -14,7 +14,7 @@
 <style>
 :root{color-scheme:dark;--ink:#eef4ff;--mute:#a9bbe0;--gold:#ffd479;--ice:#8fd3ff}
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 24px 76px;overflow-x:hidden;
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 76px max(16px,env(safe-area-inset-left,0px));overflow-x:hidden;
   font-family:Outfit,system-ui,sans-serif;color:var(--ink);text-align:center;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(ellipse at 50% 120%,#2b4a8c,#121d45 45%,#070b1f 80%) fixed}
@@ -22,7 +22,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #snow{z-index:0}#fireworks{z-index:1}
 main{position:relative;z-index:2;width:min(860px,100%)}
 h1{font-weight:300;font-size:clamp(1.1rem,3.5vw,1.8rem);color:var(--mute);letter-spacing:.04em}
-#year{font-size:clamp(6rem,28vw,16rem);font-weight:800;line-height:1;
+#year{font-size:clamp(3.5rem,min(28vw,30vh),16rem);font-weight:800;line-height:1;
   background:linear-gradient(180deg,#fff 35%,var(--ice));-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 8px 40px #5aa9ff66)}
 .timer{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,18px);margin-top:32px}
@@ -73,6 +73,24 @@ dialog p{margin:14px 0 26px;color:var(--mute);font-size:1.1rem}
 button{font:500 1rem Outfit,system-ui,sans-serif;padding:13px 32px;border:0;border-radius:99px;cursor:pointer;background:var(--gold);color:#17142e}
 button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 
+/* Short screens, such as a phone held sideways: fit everything and keep the corner card clear */
+@media (orientation:landscape) and (max-height:540px){
+  body{padding-top:8px;padding-bottom:8px}
+  main{width:clamp(300px,100% - 260px,560px)}
+  h1{font-size:1rem}
+  #year{font-size:min(30vh,9rem)}
+  .timer{margin-top:8px;gap:8px}
+  .unit{padding:5px 2px;border-radius:14px}
+  .unit b{font-size:min(10vh,2.6rem);line-height:1.15}
+  .unit span{font-size:.72rem}
+  .when{margin-top:8px;font-size:.8rem}
+  .bar{margin:6px auto 3px;height:4px}
+  .small{font-size:.72rem}
+  #full{margin-top:6px;padding:5px 16px;font-size:.8rem}
+  dialog{padding:18px 24px}
+  dialog h2{font-size:2rem}
+  dialog p{margin:8px 0 14px;font-size:1rem}
+}
 @media (prefers-reduced-motion:reduce){.tick #num,.tick .ring,dialog[open],#flash.on{animation:none}}
 </style>
 </head>
