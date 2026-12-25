@@ -145,8 +145,20 @@ function setTarget(y, time) {
   target = time ?? new Date(y, 0, 1).getTime(); // midnight in the visitor's time zone
   $('year').textContent = y;
   $('when').textContent = 'Until ' + new Date(y, 0, 1).toLocaleDateString('en-GB',
-    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', midnight your time';
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + `, midnight in ${zoneName(new Date(y, 0, 1))}`;
   drawCap();
+}
+
+// Short time zone name, such as CET, EST or AEDT. Each language only knows some of them,
+// so try a few and fall back to an offset like GMT+9
+function zoneName(date) {
+  let name = '';
+  for (const lang of ['en-GB', 'en-US', 'en-AU', 'en-IN']) {
+    name = new Intl.DateTimeFormat(lang, { timeZoneName: 'short' })
+      .formatToParts(date).find(part => part.type === 'timeZoneName').value;
+    if (!name.startsWith('GMT')) break;
+  }
+  return name;
 }
 
 // Snow resting on the digits: find the top edges of the glyphs and pile flakes on them
