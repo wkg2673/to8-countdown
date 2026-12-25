@@ -114,6 +114,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
   <p class="when" id="when"></p>
   <div class="bar" aria-hidden="true"><div id="fill"></div></div>
   <p class="small" id="progress"></p>
+  <p class="small" id="sync">Using your device's clock</p>
   <button type="button" id="full" hidden>Enter full screen</button>
   <a class="gh" href="https://www.github.com/wkg2673" target="_blank" rel="noopener noreferrer" aria-label="wkg2673 on GitHub">
     <i aria-hidden="true"></i>wkg2673
@@ -136,6 +137,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lite = matchMedia('(pointer: coarse)').matches; // phones and tablets start light
 document.documentElement.classList.toggle('lite', lite);
 let year, target, lastSec;
+let offset = 0; // server time minus device time, in milliseconds
+const now = () => Date.now() + offset;
 
 function setTarget(y, time) {
   year = y;
@@ -201,11 +204,11 @@ function drawCap() {
 }
 // Preview mode: add ?test=15 to the URL to reach "midnight" in 15 seconds
 const test = Number(new URLSearchParams(location.search).get('test'));
-const next = new Date().getFullYear() + 1;
-setTarget(next, test > 0 ? Date.now() + test * 1000 : undefined);
+const next = new Date(now()).getFullYear() + 1;
+setTarget(next, test > 0 ? now() + test * 1000 : undefined);
 
 function tick() {
-  const left = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+  const left = Math.max(0, Math.ceil((target - now()) / 1000));
   if (left === lastSec) return;
   lastSec = left;
   const parts = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
@@ -218,7 +221,7 @@ function tick() {
   document.title = left ? `${parts.d}d ${parts.h}h ${parts.m}m ${parts.s}s to ${year}` : 'New Year Countdown';
 
   const start = new Date(year - 1, 0, 1).getTime(), end = new Date(year, 0, 1).getTime();
-  const done = Math.min(100, Math.max(0, (Date.now() - start) / (end - start) * 100));
+  const done = Math.min(100, Math.max(0, (now() - start) / (end - start) * 100));
   $('fill').style.width = done + '%';
   $('progress').textContent = `${(Math.floor(done * 10) / 10).toFixed(1)}% of ${year - 1} is behind us`;
 
@@ -232,6 +235,32 @@ function tick() {
 
   if (left === 0) celebrate();
 }
+
+// Sync with the server clock. The fastest of five requests gives the most accurate result
+let synced = false;
+async function syncTime() {
+  let best;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const sent = performance.now();
+      const res = await fetch('/api/time', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      const { now: server } = await res.json();
+      const trip = performance.now() - sent;
+      if (Number.isFinite(server) && (!best || trip < best.trip))
+        best = { trip, offset: server + trip / 2 - Date.now() };
+    } catch { /* offline or opened as a local file: keep the device clock */ }
+  }
+  if (!best) return;
+  const change = best.offset - offset;
+  offset = best.offset;
+  if (test > 0 && year === next) target += change; // keep the preview at the same length
+  else if (!synced && !(test > 0)) setTarget(new Date(now()).getFullYear() + 1);
+  synced = true;
+  $('sync').textContent = 'Synced with server time';
+}
+syncTime();
+setInterval(syncTime, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTime(); });
 
 function celebrate() {
   $('popTitle').textContent = `Happy New Year ${year}!`;
